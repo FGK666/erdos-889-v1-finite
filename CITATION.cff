@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you reference this proof or Lean 4 formalization, please cite it as below."
+title: "Effective Finiteness of Solutions to v_l(n) = 1: Resolution of an Erdős–Selfridge Problem (Erdős Problem #889)"
+authors:
+  - family-names: "Zhou"
+    given-names: "Yongzhuo"
+    affiliation: "Xi'an Jiaotong University"
+date-released: 2026-12-25
+license: Apache-2.0
+repository-code: "https://github.com/FGK666/erdos-889-v1-finite"
