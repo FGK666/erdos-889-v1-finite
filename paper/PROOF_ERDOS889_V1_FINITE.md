@@ -8,11 +8,13 @@
 For integers $n \ge 1$ and $k \ge 0$, let $v(n, k)$ denote the number of distinct prime factors of $n + k$ that do not divide $n + i$ for any $0 \le i < k$ (equivalently, prime factors $p \mid n + k$ with $p > k$), and define
 $$v_l(n) := \max_{k \ge l} v(n, k).$$
 
-In [ErSe67], Erdős and Selfridge proved $v_0(n) \ge 2$ for all $n \ge 17$, conjectured that $v_l(n) \to \infty$ as $n \to \infty$ for every fixed $l \ge 0$ (Erdős Problem #889; Guy B27), and posed as an open question whether $v_1(n) = 1$ has only finitely many solutions — explicitly noting they could not even prove $v_1(n) \ge 2$ for all sufficiently large $n$. This open question is registered in `FormalConjectures/ErdosProblems/889.lean` as `Erdos889.erdos_889.variants.v1_eq_1_finite`.
+In [ErSe67], Erdős and Selfridge proved $v_0(n) \ge 2$ for all $n \ge 17$, conjectured that $v_l(n) \to \infty$ as $n \to \infty$ for every fixed $l \ge 0$ (Erdős Problem #889; Guy B27), and posed the finiteness of $v_1(n) = 1$ (registered in `FormalConjectures/ErdosProblems/889.lean` as `Erdos889.erdos_889.variants.v1_eq_1_finite`). The base case $l = 1$ was first resolved via an elementary Lean 4 proof on Left to Solve (28 November 2026, `@dk8827` with `@ivillar`, `@MrSeizy`, and `@GearoidDC`, `open-math-agents` PR #7470), relying critically on $n + 1 = p^e$.
+
+Here we prove effective finiteness uniformly for **every fixed shift $l \ge 1$** (including all $l \ge 2$, where $n + 1$ need not be a prime power), and give an independent short proof and explicit effective upper bounds for $l = 1$.
 
 **Theorem 1 (Main Theorem).** *For every fixed integer $l \ge 1$, the set $\{n \in \mathbb{N} : v_l(n) = 1\}$ is effectively finite. Equivalently, $v_l(n) \ge 2$ for all sufficiently large $n$.*
 
-**Corollary 2 (`erdos_889.variants.v1_eq_1_finite`).** *There are only finitely many $n \in \mathbb{N}$ with $v_1(n) = 1$, and $v_1(n) \ge 2$ for all sufficiently large $n$.*
+**Corollary 2 (Independent Matveev proof of `erdos_889.variants.v1_eq_1_finite`).** *There are only finitely many $n \in \mathbb{N}$ with $v_1(n) = 1$, and $v_1(n) \ge 2$ for all sufficiently large $n$.*
 
 **Theorem 3 (Explicit Bounds for $l = 1$).** *Every solution $n \ge 1$ to $v_1(n) = 1$ with two smallest omitted primes $P_1 < P_2$ satisfies:*
 - $P_2 < 10^{200{,}024}$ and $n < \exp(10^{200{,}024})$ (via Robin 1983 Theorem 12 and Rosser–Schoenfeld 1962);

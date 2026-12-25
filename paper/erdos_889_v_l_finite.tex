@@ -21,7 +21,7 @@
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
 
-\title[Effective finiteness for $v_l(n) = 1$ in Erd\H{o}s Problem \#889]{Effective Finiteness of Solutions to $v_l(n) = 1$:\\Resolution of an Erd\H{o}s--Selfridge Problem}
+\title[Effective finiteness for $v_l(n) = 1$ in Erd\H{o}s Problem \#889]{Effective Finiteness of Solutions to $v_l(n) = 1$ for Every Fixed $l \ge 1$:\\A Unified Matveev Proof for Erd\H{o}s Problem \#889}
 
 \author{Yongzhuo Zhou}
 \address{Xi'an Jiaotong University, Xi'an, China}
@@ -32,7 +32,7 @@
 \begin{abstract}
 For integers $n \ge 1$ and $k \ge 0$, let $v(n, k)$ denote the number of distinct prime factors of $n + k$ that do not divide $n + i$ for any $0 \le i < k$ (equivalently, the number of distinct prime factors of $n + k$ strictly greater than $k$), and set $v_l(n) = \max_{k \ge l} v(n, k)$. In 1967, Erd\H{o}s and Selfridge showed that $v_0(n) \ge 2$ for all $n \ge 17$, conjectured that $v_l(n) \to \infty$ as $n \to \infty$ for every fixed $l \ge 0$ (Erd\H{o}s Problem~\#889; Guy's Problem~B27), and posed as an open question whether $v_1(n) = 1$ has only finitely many solutions, noting that they could not even prove $v_1(n) \ge 2$ for all sufficiently large $n$.
 
-We resolve this problem affirmatively for every fixed shift $l \ge 1$: the set $\{n \in \N : v_l(n) = 1\}$ is effectively finite, and consequently $v_l(n) \ge 2$ for all sufficiently large $n$. Our proof introduces a minimal omitted-prime radical-pinning method: letting $P_1 < P_2$ be the two smallest primes not dividing $\prod_{j=0}^{l-1}(n + j)$ and setting $B_i = P_i - (n \bmod P_i)$, the condition $v_l(n) = 1$ forces $B_1 \ne B_2$ and confines every prime factor of $X_1 = n + B_1$ and $X_2 = n + B_2$ to a set $S$ of size $m \le (2l + o(1))\frac{\log P_2}{\log\log P_2}$. Combining an elementary AM--GM bound on $\prod_{p \in S}\log p$ with Matveev's lower bound for linear forms in logarithms (whose single-exponential dependence $30^m$ crucially succeeds where Baker--W\"ustholz's $m^{2m}$ fails) yields $\log n \le P_2^{o(1)}$, contradicting Chebyshev's primorial lower bound $\log n \ge (\frac{1}{l} - o(1)) P_2$. For $l = 1$, we obtain explicit bounds $P_2 < 10^{200{,}024}$ and $n < \exp(10^{200{,}024})$ using Robin's and Rosser--Schoenfeld's estimates (and $P_2 < 10^{21{,}051{,}525}$ by a completely elementary Chebyshev argument). The complete reduction to Matveev's theorem for rational primes has been formally verified in Lean~4 with zero \texttt{sorry}.
+We prove unconditionally and effectively that for \emph{every} fixed shift $l \ge 1$, the set $\{n \in \N : v_l(n) = 1\}$ is finite, and consequently $v_l(n) \ge 2$ for all sufficiently large $n$. Whereas the base case $l = 1$ was previously settled via an elementary Lean~4 proof on Left to Solve (November~2026) relying on $n + 1$ being a prime power, that hypothesis fails for all $l \ge 2$. Our proof introduces a minimal omitted-prime radical-pinning method: letting $P_1 < P_2$ be the two smallest primes not dividing $\prod_{j=0}^{l-1}(n + j)$ and setting $B_i = P_i - (n \bmod P_i)$, the condition $v_l(n) = 1$ forces $B_1 \ne B_2$ and confines every prime factor of $X_1 = n + B_1$ and $X_2 = n + B_2$ to a set $S$ of size $m \le (2l + o(1))\frac{\log P_2}{\log\log P_2}$. Combining an elementary AM--GM bound on $\prod_{p \in S}\log p$ with Matveev's lower bound for linear forms in logarithms (whose single-exponential dependence $30^m$ crucially succeeds where Baker--W\"ustholz's $m^{2m}$ fails) yields $\log n \le P_2^{o(1)}$, contradicting Chebyshev's primorial lower bound $\log n \ge (\frac{1}{l} - o(1)) P_2$. For $l = 1$, this yields an independent short proof and explicit bounds $P_2 < 10^{200{,}024}$ and $n < \exp(10^{200{,}024})$ using Robin's and Rosser--Schoenfeld's estimates (and $P_2 < 10^{21{,}051{,}525}$ by a completely elementary Chebyshev argument). The complete reduction to Matveev's theorem for rational primes has been formally verified in Lean~4 with zero \texttt{sorry}.
 \end{abstract}
 
 \maketitle
@@ -47,9 +47,9 @@ Equivalently (Lemma~\ref{lem:equiv}), $v(n, k)$ counts the number of distinct pr
 
 Erd\H{o}s and Selfridge conjectured that $v_0(n) \to \infty$ as $n \to \infty$, and more generally that $v_l(n) \to \infty$ for every fixed $l \ge 0$; this is Problem~\#889 in Bloom's collection \cite{Bloom889} and Problem~B27 in Guy \cite{Guy04}. Remarkably, they observed in \cite[p.~428--429]{ErSe67} that they could not even prove $v_1(n) \ge 2$ for all sufficiently large $n$---that is, that $v_1(n) = 1$ has only finitely many solutions---noting only the 29 solutions up to $2500$ (the largest being $n = 330$). In Formal Conjectures \cite{FC889}, this open problem is registered as \texttt{Erdos889.erdos\_889.variants.v1\_eq\_1\_finite}.
 
-To make the finiteness question more tractable, Erd\H{o}s and Selfridge \cite[p.~429]{ErSe67} also introduced the stronger capital-$V$ function $V(n, k)$, which counts primes $p \mid n + k$ whose exact prime-power component $p^{v_p(n+k)}$ does not divide $n + i$ for any $0 \le i < k$ (equivalently, $p^{v_p(n+k)} > k$), and asked whether $V_1(n) = \max_{k \ge 1} V(n, k) = 1$ has only finitely many solutions. Since $v(n, k) \le V(n, k)$ always holds, every capital-$V_1$ exception is a lowercase-$v_1$ exception. In September~2026, Kitamura \cite{Kitamura26} gave an elementary, Lean-verified proof that $\{n \in \N : V_1(n) = 1\}$ is finite, explicitly noting that the argument does not resolve the lowercase-$v_1$ finite-exception problem (see Remark~\ref{rem:capitalV} for why the elementary prime-power structure breaks down for $v_1$).
+To make the finiteness question more tractable, Erd\H{o}s and Selfridge \cite[p.~429]{ErSe67} also introduced the stronger capital-$V$ function $V(n, k)$, which counts primes $p \mid n + k$ whose exact prime-power component $p^{v_p(n+k)}$ does not divide $n + i$ for any $0 \le i < k$ (equivalently, $p^{v_p(n+k)} > k$), and asked whether $V_1(n) = \max_{k \ge 1} V(n, k) = 1$ has only finitely many solutions. Since $v(n, k) \le V(n, k)$ always holds, every capital-$V_1$ exception is a lowercase-$v_1$ exception. In September~2026, Kitamura \cite{Kitamura26} gave an elementary, Lean-verified proof that $\{n \in \N : V_1(n) = 1\}$ is finite. Subsequently, in November~2026, the lowercase $l = 1$ variant \texttt{v1\_eq\_1\_finite} was solved elementarily in Lean~4 on Left to Solve \cite{LTS889} using the prime-power condition $n + 1 = p^e$ together with lifting-the-exponent at offset~$2$, Pell descents, and factorizations in Eisenstein integers. Because the prime-power condition $n + 1 = p^e$ is specific to $l = 1$ (for instance, $n = 1365$ satisfies $v_2(n) = 1$ while $n + 1 = 2 \cdot 683$), the finiteness of $\{n \in \N : v_l(n) = 1\}$ for general fixed shifts $l \ge 2$ requires a different approach.
 
-In this paper, we resolve the lowercase-$v_1$ finite-exception problem unconditionally and effectively, and in fact establish the corresponding result for every fixed shift $l \ge 1$.
+In this paper, we establish effective finiteness uniformly for every fixed shift $l \ge 1$, giving both a generalization to all $l \ge 2$ and an independent short proof with explicit effective upper bounds for $l = 1$.
 
 \begin{theorem}[Main Theorem]\label{thm:main}
 For every fixed integer $l \ge 1$, the set $\{n \in \N : v_l(n) = 1\}$ is effectively finite. Equivalently, there exists an effectively computable threshold $N_0(l)$ such that $v_l(n) \ge 2$ for all $n > N_0(l)$.
@@ -422,6 +422,11 @@ Problem Books in Mathematics, Springer-Verlag, New York, 2004, Problem~B27.
 K.~Kitamura,
 \emph{A Lean proof of the capital-$V_1$ finite-exception target of Erd\H{o}s Problem~889},
 GitHub repository \texttt{KitaKen1/erdos-889-capital-v1-finite}, September 2026.
+
+\bibitem{LTS889}
+\texttt{@dk8827}, \texttt{@ivillar}, \texttt{@MrSeizy}, and \texttt{@GearoidDC},
+\emph{Formal Lean~4 proof of \texttt{Erdos889.erdos\_889.variants.v1\_eq\_1\_finite}},
+Left to Solve (\url{https://lefttosolve.com/p/Erdos889.erdos_889.variants.v1_eq_1_finite}, \texttt{open-math-agents} PR~\#7470), November 28, 2026.
 
 \bibitem{Matveev00}
 E.~M. Matveev,
