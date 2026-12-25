@@ -1,0 +1,444 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\DeclareMathOperator{\rad}{rad}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+
+\title[Effective finiteness for $v_l(n) = 1$ in Erd\H{o}s Problem \#889]{Effective Finiteness of Solutions to $v_l(n) = 1$:\\Resolution of an Erd\H{o}s--Selfridge Problem}
+
+\author{Yongzhuo Zhou}
+\address{Xi'an Jiaotong University, Xi'an, China}
+\date{December 25, 2026}
+
+\begin{document}
+
+\begin{abstract}
+For integers $n \ge 1$ and $k \ge 0$, let $v(n, k)$ denote the number of distinct prime factors of $n + k$ that do not divide $n + i$ for any $0 \le i < k$ (equivalently, the number of distinct prime factors of $n + k$ strictly greater than $k$), and set $v_l(n) = \max_{k \ge l} v(n, k)$. In 1967, Erd\H{o}s and Selfridge showed that $v_0(n) \ge 2$ for all $n \ge 17$, conjectured that $v_l(n) \to \infty$ as $n \to \infty$ for every fixed $l \ge 0$ (Erd\H{o}s Problem~\#889; Guy's Problem~B27), and posed as an open question whether $v_1(n) = 1$ has only finitely many solutions, noting that they could not even prove $v_1(n) \ge 2$ for all sufficiently large $n$.
+
+We resolve this problem affirmatively for every fixed shift $l \ge 1$: the set $\{n \in \N : v_l(n) = 1\}$ is effectively finite, and consequently $v_l(n) \ge 2$ for all sufficiently large $n$. Our proof introduces a minimal omitted-prime radical-pinning method: letting $P_1 < P_2$ be the two smallest primes not dividing $\prod_{j=0}^{l-1}(n + j)$ and setting $B_i = P_i - (n \bmod P_i)$, the condition $v_l(n) = 1$ forces $B_1 \ne B_2$ and confines every prime factor of $X_1 = n + B_1$ and $X_2 = n + B_2$ to a set $S$ of size $m \le (2l + o(1))\frac{\log P_2}{\log\log P_2}$. Combining an elementary AM--GM bound on $\prod_{p \in S}\log p$ with Matveev's lower bound for linear forms in logarithms (whose single-exponential dependence $30^m$ crucially succeeds where Baker--W\"ustholz's $m^{2m}$ fails) yields $\log n \le P_2^{o(1)}$, contradicting Chebyshev's primorial lower bound $\log n \ge (\frac{1}{l} - o(1)) P_2$. For $l = 1$, we obtain explicit bounds $P_2 < 10^{200{,}024}$ and $n < \exp(10^{200{,}024})$ using Robin's and Rosser--Schoenfeld's estimates (and $P_2 < 10^{21{,}051{,}525}$ by a completely elementary Chebyshev argument). The complete reduction to Matveev's theorem for rational primes has been formally verified in Lean~4 with zero \texttt{sorry}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+For integers $n \ge 1$ and $k \ge 0$, Erd\H{o}s and Selfridge \cite{ErSe67} defined $v(n, k)$ to be the number of distinct prime factors of $n + k$ that do not divide any of $n, n + 1, \dots, n + k - 1$, and for each integer $l \ge 0$ set
+\[
+  v_l(n) := \max_{k \ge l} v(n, k).
+\]
+Equivalently (Lemma~\ref{lem:equiv}), $v(n, k)$ counts the number of distinct prime factors of $n + k$ strictly greater than $k$. Since $v(n, 0) = \omega(n)$ and $v(n, 1) = \omega(n + 1)$, the condition $v_0(n) = 1$ forces both $n$ and $n + 1$ to be prime powers, from which Erd\H{o}s and Selfridge \cite{ErSe67} deduced that $v_0(n) \ge 2$ for all $n \ge 17$, with the exact exceptions $n \in \{0, 1, 2, 3, 4, 7, 8, 16\}$.
+
+Erd\H{o}s and Selfridge conjectured that $v_0(n) \to \infty$ as $n \to \infty$, and more generally that $v_l(n) \to \infty$ for every fixed $l \ge 0$; this is Problem~\#889 in Bloom's collection \cite{Bloom889} and Problem~B27 in Guy \cite{Guy04}. Remarkably, they observed in \cite[p.~428--429]{ErSe67} that they could not even prove $v_1(n) \ge 2$ for all sufficiently large $n$---that is, that $v_1(n) = 1$ has only finitely many solutions---noting only the 29 solutions up to $2500$ (the largest being $n = 330$). In Formal Conjectures \cite{FC889}, this open problem is registered as \texttt{Erdos889.erdos\_889.variants.v1\_eq\_1\_finite}.
+
+To make the finiteness question more tractable, Erd\H{o}s and Selfridge \cite[p.~429]{ErSe67} also introduced the stronger capital-$V$ function $V(n, k)$, which counts primes $p \mid n + k$ whose exact prime-power component $p^{v_p(n+k)}$ does not divide $n + i$ for any $0 \le i < k$ (equivalently, $p^{v_p(n+k)} > k$), and asked whether $V_1(n) = \max_{k \ge 1} V(n, k) = 1$ has only finitely many solutions. Since $v(n, k) \le V(n, k)$ always holds, every capital-$V_1$ exception is a lowercase-$v_1$ exception. In September~2026, Kitamura \cite{Kitamura26} gave an elementary, Lean-verified proof that $\{n \in \N : V_1(n) = 1\}$ is finite, explicitly noting that the argument does not resolve the lowercase-$v_1$ finite-exception problem (see Remark~\ref{rem:capitalV} for why the elementary prime-power structure breaks down for $v_1$).
+
+In this paper, we resolve the lowercase-$v_1$ finite-exception problem unconditionally and effectively, and in fact establish the corresponding result for every fixed shift $l \ge 1$.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+For every fixed integer $l \ge 1$, the set $\{n \in \N : v_l(n) = 1\}$ is effectively finite. Equivalently, there exists an effectively computable threshold $N_0(l)$ such that $v_l(n) \ge 2$ for all $n > N_0(l)$.
+\end{theorem}
+
+Setting $l = 1$ immediately resolves \texttt{Erdos889.erdos\_889.variants.v1\_eq\_1\_finite} and answers the question of Erd\H{o}s and Selfridge \cite{ErSe67}.
+
+\begin{corollary}\label{cor:v1}
+There are only finitely many $n \in \N$ such that $v_1(n) = 1$; equivalently, $v_1(n) \ge 2$ for all sufficiently large $n$.
+\end{corollary}
+
+In Section~\ref{sec:explicit}, we make the effective constant completely explicit for $l = 1$.
+
+\begin{theorem}[Explicit Bounds for $l = 1$]\label{thm:explicit}
+Let $n \ge 1$ satisfy $v_1(n) = 1$, and let $P_1 < P_2$ be the two smallest primes not dividing $n$. Then:
+\begin{enumerate}
+  \item Using Robin's estimate for $\omega(\cdot)$ \cite{Robin83} and Rosser--Schoenfeld's bound for $\theta(\cdot)$ \cite{RoSc62},
+  \[
+    P_2 < 10^{200{,}024} \qquad \text{and} \qquad n < \exp\!\bigl(10^{200{,}024}\bigr).
+  \]
+  \item Using only Chebyshev's elementary lower bound on $\theta(\cdot)$ and an elementary prime-threshold split (requiring neither Robin's theorem nor the Prime Number Theorem),
+  \[
+    P_2 < 10^{21{,}051{,}525} \qquad \text{and} \qquad n < \exp\!\bigl(10^{21{,}051{,}525}\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\subsection*{Proof Strategy and Concrete Illustration}
+For a solution $n \ge 1$ to $v_l(n) = 1$, form the consecutive product $M = \prod_{j=0}^{l-1}(n + j)$ and let $P_1 < P_2$ be the two smallest primes not dividing $M$. Since every prime $q < P_2$ with $q \ne P_1$ divides $M$, Chebyshev's bound yields
+\[
+  l \log(n + l) \ge \theta(P_2 - 1) - \log P_1 = (1 - o(1)) P_2.
+\]
+On the other hand, the minimal positive shifts $B_i := P_i - (n \bmod P_i)$ satisfy $l \le B_i < P_i$ and $P_i \mid n + B_i$. Because $v(n, B_i) \le 1$, we must have $B_1 \ne B_2$, and the single prime factor $> B_i$ permitted in $X_i := n + B_i$ is \emph{consumed} by $P_i$. Every remaining prime factor $q \mid X_i$ satisfies $q \le B_i < P_i$, so (unless $i = 2$ and $q = P_1$) it must divide $M$ and therefore divide $n + j$ for some $0 \le j < l$, whence $q \mid (B_i - j)$.
+
+Consequently, both $X_1$ and $X_2$ are supported entirely on the small set of primes
+\[
+  S := \{P_1, P_2\} \cup \bigcup_{i=1}^{2}\bigcup_{j=0}^{l-1}\{q \text{ prime} : q \mid B_i - j\},
+\]
+whose cardinality is at most $m \le 2 + 2l \cdot \max_{1 \le B < P_2} \omega(B) = (2l + o(1)) \frac{\log P_2}{\log\log P_2}$.
+
+\begin{example}[The largest known solution $n = 330$ for $l = 1$]\label{ex:330}
+For $n = 330 = 2 \cdot 3 \cdot 5 \cdot 11$, the two smallest omitted primes are $P_1 = 7$ and $P_2 = 13$, giving shifts $B_1 = 7 - (330 \bmod 7) = 6$ and $B_2 = 13 - (330 \bmod 13) = 8$. The shifted integers factor completely over $S = \{2, 3, 7, 13\}$:
+\[
+  X_1 = 336 = 2^4 \cdot 3 \cdot 7, \qquad X_2 = 338 = 2 \cdot 13^2,
+\]
+yielding the remarkably small $S$-unit linear form
+\[
+  \Lambda = \frac{X_2}{X_1} - 1 = \frac{13^2}{2^3 \cdot 3 \cdot 7} - 1 = \frac{169}{168} - 1 = \frac{1}{168} < \frac{13}{330}.
+\]
+Notice also that $v_2(X_1) = 4 > 1 = v_2(B_1)$, illustrating why $X_1$ is \emph{not} of the form $B_1 \cdot P_1^t$ (in contrast to the capital-$V_1$ regime).
+\end{example}
+
+Applying Matveev's lower bound \cite{Matveev00,BMS06} to $\Lambda = X_2 / X_1 - 1 = \prod_{p \in S} p^{b_p} - 1$ alongside an elementary AM--GM bound on $\prod_{p \in S}\log p$ bounds $\log n$ by $P_2^{o(1)}$, which clashes decisively with $\log n \ge (\frac{1}{l} - o(1)) P_2$.
+
+\begin{remark}[Why Matveev succeeds where Baker--W\"ustholz fails]\label{rem:matveev_vs_bw}
+In the classical Baker--W\"ustholz bound \cite{BaWu93}, the prefactor grows as $(16 m)^{2(m+2)} \approx \exp(2 m \log m) \approx \exp(4 l \log P_2) = P_2^{4l}$, which exceeds the primorial lower bound $\frac{1}{l} P_2$ and fails to yield a contradiction. Matveev's 2000 breakthrough \cite{Matveev00} reduced the dependence on $m$ to $30^{m+3} m^{4.5} = \exp\bigl((2l\log 30 + o(1))\frac{\log P_2}{\log\log P_2}\bigr) = P_2^{o(1)}$, making the comparison with Chebyshev's linear bound $\theta(P_2 - 1) \asymp P_2$ succeed with nearly a full power of $P_2$ to spare.
+\end{remark}
+
+\section{Preliminary Lemmas and Radical Pinning}
+
+Throughout this section, fix an integer $l \ge 1$.
+
+\begin{lemma}\label{lem:equiv}
+For all $n, k \in \N$ and every prime $p \mid n + k$, we have
+\[
+  \bigl(\forall i \in \{0, \dots, k - 1\},\; p \nmid n + i\bigr) \iff p > k.
+\]
+Hence $v(n, k) = \#\{p \text{ prime} : p \mid n + k \text{ and } p > k\}$. Moreover, $v_l(0) = 0$, while $v_l(n) \ge 1$ for every $n \ge 1$.
+\end{lemma}
+
+\begin{proof}
+If $p \le k$, then $i := k - p$ satisfies $0 \le i < k$ (since $p \ge 2$) and $n + i = (n + k) - p$ is divisible by $p$. Conversely, if $p > k$ and $p \mid n + i$ for some $0 \le i < k$, then $p \mid (n + k) - (n + i) = k - i$, impossible since $1 \le k - i \le k < p$. For $n = 0$ and $k \ge l \ge 1$, every prime $p \mid k$ also divides $0 = 0 + 0$, so $v(0, k) = 0$ and $v_l(0) = 0$. For $n \ge 1$, taking any prime $p > n + l$ and $k = p - n \ge l$ gives $p \mid n + k = p$ with $p > k$, so $v_l(n) \ge v(n, k) \ge 1$.
+\end{proof}
+
+Now suppose $n \ge 1$ satisfies $v_l(n) = 1$, so $v(n, k) \le 1$ for all $k \ge l$. Define
+\[
+  M := \prod_{j=0}^{l-1}(n + j) \ge 1,
+\]
+and let $P_1 < P_2$ be the two smallest primes not dividing $M$. Note that every prime $q \le l$ divides at least one of the $l$ consecutive integers $n, n + 1, \dots, n + l - 1$, hence $q \mid M$; therefore $l < P_1 < P_2$.
+
+\begin{lemma}[Primorial lower bound]\label{lem:primorial}
+Let $\theta(x) = \sum_{p \le x} \log p$ denote Chebyshev's first function. Then
+\[
+  \theta(P_2 - 1) \le \log P_2 + l \log(n + l).
+\]
+\end{lemma}
+
+\begin{proof}
+Every prime $q \le P_2 - 1$ either equals $P_1$ or divides $M$ by the minimality of $P_1$ and $P_2$. Since distinct primes are pairwise coprime, $\prod_{q \le P_2 - 1} q \mid P_1 M$. Because $P_1 M > 0$,
+\[
+  \prod_{q \le P_2 - 1} q \le P_1 M < P_2 (n + l)^l.
+\]
+Taking logarithms gives $\theta(P_2 - 1) \le \log P_2 + l \log(n + l)$.
+\end{proof}
+
+Define the two minimal positive shifts
+\[
+  B_1 := P_1 - (n \bmod P_1), \qquad B_2 := P_2 - (n \bmod P_2),
+\]
+and the shifted integers $X_1 := n + B_1$ and $X_2 := n + B_2$.
+
+\begin{lemma}[Radical pinning]\label{lem:pinning}
+Suppose $n \ge 1$ satisfies $v_l(n) = 1$. Then:
+\begin{enumerate}
+  \item $l \le B_1 < P_1$, $l \le B_2 < P_2$, $P_1 \mid X_1$, and $P_2 \mid X_2$.
+  \item $B_1 \ne B_2$ (hence $X_1 \ne X_2$).
+  \item Every prime factor of $X_1$ and every prime factor of $X_2$ lies in
+  \[
+    S := \{P_1, P_2\} \cup \bigcup_{j=0}^{l-1} \{q \text{ prime} : q \mid B_1 - j\} \cup \bigcup_{j=0}^{l-1} \{q \text{ prime} : q \mid B_2 - j\}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $i \in \{1, 2\}$, since $n \mid M$ and $P_i \nmid M$, we have $P_i \nmid n$, so $1 \le n \bmod P_i \le P_i - 1$, hence $1 \le B_i < P_i$ and $n + B_i = P_i(\lfloor n / P_i \rfloor + 1)$ is divisible by $P_i$. If $B_i < l$, then $n + B_i$ is one of the factors of $M$, contradicting $P_i \nmid M$. Thus $l \le B_i < P_i$.
+
+(2) If $B_1 = B_2 = B$, then $B \ge l$ and both $P_1$ and $P_2$ are distinct prime factors of $n + B$ strictly greater than $B$. By Lemma~\ref{lem:equiv}, $v(n, B) \ge 2$, contradicting $v_l(n) = 1$.
+
+(3) Let $q$ be any prime dividing $X_1 = n + B_1$. If $q > B_1$, then both $q$ and $P_1$ are prime factors of $n + B_1$ exceeding $B_1$; since $B_1 \ge l$ and $v(n, B_1) \le 1$, we must have $q = P_1$. If $q \le B_1$, then $q < P_1$, so $q \mid M$ by minimality of $P_1$. Thus $q \mid n + j$ for some $0 \le j \le l - 1$, and consequently $q \mid (n + B_1) - (n + j) = B_1 - j \ge 1$.
+
+Similarly, let $q$ be any prime dividing $X_2 = n + B_2$. If $q > B_2$, then $v(n, B_2) \le 1$ forces $q = P_2$. If $q \le B_2 < P_2$, then by definition of $P_2$ either $q = P_1$ or $q \mid M$, and in the latter case $q \mid n + j$ for some $0 \le j \le l - 1$, whence $q \mid B_2 - j \ge 1$.
+\end{proof}
+
+\section{Elementary Prime-Splitting, AM--GM Bound, and Proof of Theorem~\ref{thm:main}}
+
+To apply Matveev's lower bound, we require upper bounds on both $m = |S|$ and $\prod_{p \in S} \log p$. We establish both by completely elementary arguments.
+
+\begin{lemma}[Elementary prime-divisor splitting]\label{lem:split}
+For every integer $B \ge 1$ and every integer $T \ge 2$,
+\[
+  \omega(B) \le T + \frac{\log B}{\log T}.
+\]
+More sharply, $\omega(B) \le \pi(T) + \frac{\log B}{\log T} \le \frac{T}{2} + 1 + \frac{\log B}{\log T}$.
+\end{lemma}
+
+\begin{proof}
+Partition the distinct prime factors of $B$ into $\{p \mid B : p < T\}$ (of size at most $\pi(T) \le \frac{T}{2} + 1 \le T$ for $T \ge 2$) and $U := \{p \mid B : p \ge T\}$. Then $T^{|U|} \le \prod_{p \in U} p \le B$, so $|U| \le \frac{\log B}{\log T}$.
+\end{proof}
+
+\begin{lemma}[AM--GM height-product bound]\label{lem:amgm}
+Let $B \ge 1$ be an integer, let $L > 0$ satisfy $\log B \le L$, and let $K \ge 3$ be a real number such that $\omega(B) \le L / K$. Then
+\[
+  \prod_{\substack{q \mid B \\ q \ge 3}} \log q \le \exp\!\left(\frac{\log K}{K}\, L\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $U = \{q \text{ prime} : q \mid B,\; q \ge 3\}$ and $r = |U|$. If $r = 0$, the empty product equals $1 \le \exp(\frac{\log K}{K} L)$. Otherwise $1 \le r \le \omega(B) \le L / K$. Since $\prod_{q \in U} q \mid B$, we have $\sum_{q \in U} \log q \le \log B \le L$. By the AM--GM inequality,
+\[
+  \prod_{q \in U} \log q \le \left(\frac{1}{r}\sum_{q \in U} \log q\right)^r \le \left(\frac{L}{r}\right)^r = \exp\!\left(r \log\frac{L}{r}\right).
+\]
+Set $x := \frac{L / K}{r} \ge 1$, so $L / r = K x$ and $r = \frac{L/K}{x}$. Using $\log x \le x - 1$ and $\log K \ge \log 3 > 1$, we obtain
+\[
+  \log K + \log x \le \log K + (x - 1) \le \log K + (x - 1)\log K = x \log K.
+\]
+Multiplying both sides by $r = \frac{L / K}{x} > 0$ gives $r \log(L/r) \le \frac{\log K}{K} L$, completing the proof.
+\end{proof}
+
+We invoke Matveev's lower bound \cite[Corollary~2.3]{Matveev00} in the explicit real formulation of Bugeaud, Mignotte, and Siksek \cite[Theorem~9.4]{BMS06}, specialized to the rational field $\Q \subset \R$ ($D = 1$) and distinct primes $p \in S$ (each having absolute logarithmic height $h(p) = \log p \ge \log 2 > 0.16$, so $A_p = \log p$).
+
+\begin{theorem}[Matveev \cite{Matveev00}; Bugeaud--Mignotte--Siksek {\cite[Theorem~9.4]{BMS06}}]\label{thm:matveev}
+Let $S$ be a nonempty finite set of rational primes with $|S| = m$, let $b_p \in \Z$ ($p \in S$), and let $B \ge \max(\{1\} \cup \{|b_p| : p \in S\})$. If $\Lambda := \prod_{p \in S} p^{b_p} - 1 \ne 0$, then
+\[
+  \log |\Lambda| > -1.4 \cdot 30^{m+3} m^{4.5} (1 + \log B) \prod_{p \in S} \log p.
+\]
+\end{theorem}
+
+\begin{lemma}[Log-decoupling]\label{lem:decouple}
+If $u > 0$, $L \in \R$, and $M \ge 1$ satisfy $u - L < M(1 + \log(3u))$, then
+\[
+  u < 2 L + 2 M \log(6 M).
+\]
+\end{lemma}
+
+\begin{proof}
+Applying $\log y \le y - 1$ to $y = \frac{u}{2M} > 0$ gives
+\[
+  1 + \log(3u) = 1 + \log(6M) + \log\frac{u}{2M} \le \log(6M) + \frac{u}{2M}.
+\]
+Multiplying by $M > 0$ yields $u - L < M\log(6M) + \frac{u}{2}$, i.e., $u < 2L + 2M\log(6M)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix $l \ge 1$. Since $\frac{\log 30 + \log K}{K} \to 0$ as $K \to \infty$, we may choose a constant $K \ge 3$ (depending only on $l$) such that
+\begin{equation}\label{eq:Kchoice}
+  \frac{2l(\log 30 + \log K)}{K} \le \frac{1}{2}.
+\end{equation}
+Set $T := \lceil e^{2K} \rceil + 2$, so $\log T \ge 2K$. Define $C_l := 1.4 \cdot 30^5 (2 + 2l/K)^5$ and $c_l := \frac{\log 2}{8l}$.
+
+By Chebyshev's elementary lower bound $\theta(x) \ge x\log 2 - \log(x+1) - 2\sqrt{x}\log x$ (valid for all $x \ge 1$), there exists $P_{\mathrm{cheb}}$ such that $\theta(P - 1) \ge \frac{\log 2}{2} P$ for all $P \ge P_{\mathrm{cheb}}$. Since $(\log P)^7 = o(P^{1/4})$ and $P^{3/4}\log(6 P^{3/4}) = o(P)$, there exists an explicit threshold $P_0 = P_0(l) \ge \max(P_{\mathrm{cheb}}, l, 4)$ such that for all $P \ge P_0$:
+\begin{enumerate}
+  \item $\log P \ge \max(1, 2 K T)$,
+  \item $\log P \le \frac{\log 2}{4} P$, $l\log(2P) \le \frac{\log 2}{8} P$, and $l\log 2 \le \frac{\log 2}{8} P$,
+  \item $C_l (\log P)^7 P^{1/2} \le P^{3/4}$, and
+  \item $2\log P + 2 P^{3/4}\log(6 P^{3/4}) < c_l P$.
+\end{enumerate}
+
+Now let $n \ge 1$ be any solution to $v_l(n) = 1$, and assume $n > \max(P_0, l)$. Let $P_1 < P_2$, $B_1, B_2$, $X_1, X_2$, and $S$ be as in Lemma~\ref{lem:pinning}, and write $m = |S|$. By Lemma~\ref{lem:pinning}(3),
+\[
+  \frac{X_2}{X_1} = \prod_{p \in S} p^{b_p}, \qquad b_p := v_p(X_2) - v_p(X_1) \in \Z.
+\]
+Since $B_1 \ne B_2$, $\Lambda := \frac{X_2}{X_1} - 1 = \frac{B_2 - B_1}{n + B_1}$ is non-zero and satisfies
+\begin{equation}\label{eq:lambda_ub}
+  0 < |\Lambda| = \frac{|B_2 - B_1|}{n + B_1} < \frac{P_2}{n}.
+\end{equation}
+Whenever $P_2 \le n$, we have $X_1, X_2 < n + P_2 \le 2n$ and $n \ge 2$, so for every $p \in S$:
+\[
+  |b_p| \le \max(v_p(X_1), v_p(X_2)) \le \frac{\log(2n)}{\log 2} = 1 + \frac{\log n}{\log 2} \le 3 \log n,
+\]
+where the last inequality holds for all $n \ge 2$ since $(3\log 2 - 1)\log 2 > 0.74 > \log 2$ implies $(3 - 1/\log 2)\log n \ge 1$. Applying Theorem~\ref{thm:matveev} with $B_{\mathrm{exp}} := 3\log n \ge 1$ and combining with \eqref{eq:lambda_ub} yields
+\begin{equation}\label{eq:matveev_main}
+  \log n - \log P_2 < M(S) \cdot \bigl(1 + \log(3 \log n)\bigr),
+\end{equation}
+where $M(S) := 1.4 \cdot 30^{m+3} m^{4.5} \prod_{p \in S} \log p$.
+
+\medskip
+\noindent\textbf{Case 1: $P_2 \ge P_0$.}
+Set $L := \log P_2 \ge \max(1, 2KT)$. By Lemma~\ref{lem:primorial} and property~(2) of $P_0$,
+\[
+  l \log(n + l) \ge \theta(P_2 - 1) - \log P_2 \ge \frac{\log 2}{2} P_2 - \frac{\log 2}{4} P_2 = \frac{\log 2}{4} P_2.
+\]
+If $n < P_2$, then $n + l \le 2 P_2$ (since $l \le P_2$), whence $l\log(n + l) \le l\log(2 P_2) \le \frac{\log 2}{8} P_2$, contradiction. Hence $P_2 \le n$. Moreover, since $n + l \le 2n$, we have $l(\log n + \log 2) \ge \frac{\log 2}{4} P_2$, and subtracting $l\log 2 \le \frac{\log 2}{8} P_2$ gives
+\begin{equation}\label{eq:logn_lb}
+  \log n \ge c_l P_2.
+\end{equation}
+Next, for every $1 \le B < P_2$, Lemma~\ref{lem:split} together with $T \le \frac{L}{2K}$ and $\log T \ge 2K$ yields
+\[
+  \omega(B) \le T + \frac{\log B}{\log T} \le \frac{L}{2K} + \frac{L}{2K} = \frac{L}{K}.
+\]
+Applying this to each of the $2l$ integers $B_i - j \in [1, P_2 - 1]$ ($i \in \{1, 2\}$, $0 \le j < l$) gives
+\[
+  m = |S| \le 2 + 2l \cdot \frac{L}{K} \le \left(2 + \frac{2l}{K}\right) L.
+\]
+To bound $\prod_{p \in S}\log p$, note that $\log 2 < 1$ while $\log p > 1$ for every odd prime $p \ge 3$. Dropping $p = 2$ (if present) can only increase the product, and covering $S \setminus \{2\}$ by $\{P_1, P_2\}\setminus\{2\}$ and the $2l$ odd-prime sets $\{q \ge 3 : q \mid B_i - j\}$ yields, via Lemma~\ref{lem:amgm},
+\[
+  \prod_{p \in S} \log p \le \prod_{\substack{p \in S \\ p \ge 3}} \log p
+  \le L^2 \prod_{i=1}^{2}\prod_{j=0}^{l-1} \prod_{\substack{q \mid B_i - j \\ q \ge 3}} \log q
+  \le L^2 \exp\!\left(\frac{2l \log K}{K}\, L\right).
+\]
+Meanwhile, $30^{m+3} \le 30^5 \exp\bigl(\frac{2l\log 30}{K}\, L\bigr)$ and $m^{4.5} \le m^5 \le (2 + 2l/K)^5 L^5$. Multiplying these estimates and invoking \eqref{eq:Kchoice} and property~(3) of $P_0$ gives
+\[
+  M(S) \le C_l L^7 \exp\!\left(\frac{2l(\log 30 + \log K)}{K}\, L\right) \le C_l L^7 P_2^{1/2} \le P_2^{3/4}.
+\]
+Substituting $M(S) \le P_2^{3/4}$ into \eqref{eq:matveev_main} and applying Lemma~\ref{lem:decouple} gives
+\[
+  \log n < 2 L + 2 P_2^{3/4}\log(6 P_2^{3/4}) < c_l P_2,
+\]
+by property~(4) of $P_0$, contradicting \eqref{eq:logn_lb}. Thus $P_2 < P_0$ for every solution $n$.
+
+\medskip
+\noindent\textbf{Case 2: $P_2 < P_0$.}
+Since $P_2 < P_0 < n$, \eqref{eq:matveev_main} still holds. Every prime $p \in S$ satisfies $p < P_0$, and $m = |S| \le m_{\max} := 2 + 2l P_0$, so
+\[
+  M(S) \le M_{\mathrm{small}} := \max\!\Bigl(1,\; 1.4 \cdot 30^{m_{\max}+3} m_{\max}^{4.5} (\max(1, \log P_0))^{m_{\max}}\Bigr).
+\]
+By \eqref{eq:matveev_main} and Lemma~\ref{lem:decouple},
+\[
+  \log n < 2\log P_0 + 2 M_{\mathrm{small}} \log(6 M_{\mathrm{small}}) =: U_{\mathrm{bound}},
+\]
+so every solution $n$ satisfies $n \le \max\bigl(P_0, l, \lceil \exp(U_{\mathrm{bound}}) \rceil\bigr)$. Finally, since $v_l(n) \ge 1$ for all $n \ge 1$ by Lemma~\ref{lem:equiv}, we have $v_l(n) \ge 2$ for all sufficiently large $n$.
+\end{proof}
+
+\section{Explicit Effective Bounds for $l = 1$}\label{sec:explicit}
+
+To sharpen the effective bound for $l = 1$ (Theorem~\ref{thm:explicit}), we replace the fixed parameter $K$ with either Robin's theorem or a dynamic splitting threshold $T(P_2) = \lfloor L / (\log L)^2 \rfloor$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:explicit}]
+Let $n \ge 1$ satisfy $v_1(n) = 1$, and write $L = \log P_2$. Here $M = n$, so Lemma~\ref{lem:primorial} gives $\log n \ge \theta(P_2 - 1) - L$. Suppose $r(L)$ is an upper bound on $\omega(B)$ for all $1 \le B < P_2$ satisfying $r(L) \le L / e$. Then $m \le 2 + 2 r(L)$, and by the AM--GM step in Lemma~\ref{lem:amgm} (noting $r \mapsto (L/r)^r$ is increasing on $(0, L/e]$),
+\[
+  M(S) \le \widetilde{M}(L) := 1.4 \cdot 30^{2r(L) + 5} (2 + 2 r(L))^{4.5} L^2 \left(\frac{L}{r(L)}\right)^{2 r(L)}.
+\]
+Since $u \mapsto u - L - \widetilde{M}(L)(1 + \log(3u))$ is strictly increasing for $u > \widetilde{M}(L)$, a contradiction with \eqref{eq:matveev_main} occurs whenever $\theta(P_2 - 1) \ge \alpha P_2$ and
+\begin{equation}\label{eq:explicit_test}
+  \alpha e^L - 2L > \widetilde{M}(L)\bigl(1 + \log(3 \alpha e^L)\bigr),
+\end{equation}
+and moreover once \eqref{eq:explicit_test} holds at $P_0 = e^{L_0}$, the monotonicity of $\widetilde{M}(L)$ immediately implies $\log n < \alpha P_0$ for all $P_2 < P_0$ as well (since $\log n \ge \alpha P_0$ would violate \eqref{eq:matveev_main} with $\widetilde{M}(L) \le \widetilde{M}(L_0)$).
+
+\smallskip
+\noindent(1) By Robin \cite[Theorem~12]{Robin83}, $\omega(B) \le \frac{\log B}{\log\log B} + 1.45743 \frac{\log B}{(\log\log B)^2}$ for all $B \ge 3$ (and $\omega(B) \le 1$ for $B \le 2$). By Rosser and Schoenfeld \cite[Theorem~4]{RoSc62}, $\theta(x) > 0.99 x$ for all $x \ge 10^{22}$. Direct evaluation of \eqref{eq:explicit_test} at $P_0 = 10^{200{,}024}$ ($L_0 = 460572.275\dots$, $r(L_0) \le 39266.8$, $m \le 78535.6$) yields
+\[
+  \log\!\bigl(\widetilde{M}(L_0)(1 + \log(3 \cdot 0.99 e^{L_0}))\bigr) = 460572.167 < 460572.265 = \log(0.99 e^{L_0} - 2 L_0),
+\]
+a margin of $0.098$ in log-space, which persists for all $P_2 \ge 10^{200{,}024}$. Hence $P_2 < 10^{200{,}024}$ and $\log n < 0.99 \cdot 10^{200{,}024}$, so $n < \exp(10^{200{,}024})$.
+
+\smallskip
+\noindent(2) Using only Chebyshev's elementary lower bound $\theta(P_2 - 1) > 0.693 P_2$ (valid for all $P_2 \ge 10^{10}$, since $\log 2 = 0.693147\dots$) and Lemma~\ref{lem:split} with $T = \lfloor L / (\log L)^2 \rfloor$, namely $r(L) = \frac{T}{2} + 1 + \frac{L}{\log T}$, direct evaluation of \eqref{eq:explicit_test} at $P_0 = 10^{21{,}051{,}525}$ ($L_0 = 48472927.61\dots$, $T = 154{,}783$, $r(L_0) \le 4{,}133{,}780$) yields
+\[
+  \log\!\bigl(\widetilde{M}(L_0)(1 + \log(3 \cdot 0.693 e^{L_0}))\bigr) = 48472927.216 < 48472927.243 = \log(0.693 e^{L_0} - 2 L_0),
+\]
+establishing $P_2 < 10^{21{,}051{,}525}$ and $n < \exp(10^{21{,}051{,}525})$ completely elementarily modulo Theorem~\ref{thm:matveev}.
+\end{proof}
+
+\section{Computational Verification and Lean~4 Formalization}
+
+\subsection{Exact Exhaustive Search}
+For any $n \ge 1$ and $k \ge 1$, if $n + k$ has two distinct prime factors $p, q > k$, then $(k + 1)(k + 2) \le pq \le n + k$, whence $k^2 + 2k + 2 \le n$ and therefore $k < \sqrt{n}$. Consequently, checking $v_l(n) = 1$ reduces to verifying $v(n, k) \le 1$ over the finite range $l \le k \le \lfloor\sqrt{n}\rfloor$. For $l = 1$, $v(n, 1) \le 1$ additionally requires $n + 1$ to be a prime power.
+
+Using a smallest-prime-factor sieve (implemented in \texttt{scripts/verify\_erdos889.py}), we exhaustively verified all $1 \le n \le 10^7$ for $l = 1$ and all $1 \le n \le 2 \times 10^5$ for $l \in \{2, 3, 4\}$:
+\begin{table}[ht]
+\centering
+\caption{Exhaustive search results and structural lemma checks for $v_l(n) = 1$.}
+\begin{tabular}{cccc}
+\toprule
+Shift $l$ & Search range & Solutions found & Largest solution in range \\
+\midrule
+$1$ & $1 \le n \le 10{,}000{,}000$ & $29$ & $330$ \\
+$2$ & $1 \le n \le 200{,}000$ & $103$ & $1365$ \\
+$3$ & $1 \le n \le 200{,}000$ & $187$ & $1365$ \\
+$4$ & $1 \le n \le 200{,}000$ & $264$ & $1859$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For $l = 1$, the exact 29 solutions up to $10^7$ are
+\[
+  1, 2, 3, 4, 6, 7, 8, 10, 12, 15, 16, 18, 22, 24, 26, 30, 36, 42, 46, 48, 60, 70, 78, 80, 96, 120, 190, 222, 330,
+\]
+consistent with Erd\H{o}s and Selfridge's conjecture that $330$ is the largest solution. On every solution across all $l \in \{1, 2, 3, 4\}$, all structural claims of Lemma~\ref{lem:pinning} and inequality \eqref{eq:lambda_ub} were independently verified.
+
+\subsection{Comparison with Capital-$V_1$ and Scope of Formalization}
+
+\begin{remark}\label{rem:capitalV}
+In Kitamura's elementary proof of $\{n : V_1(n) = 1\}.\mathrm{Finite}$ \cite{Kitamura26}, letting $Q = p^e$ be the least integer not dividing $n$ and $B = Q - (n \bmod Q)$, the stronger condition $V(n, B) \le 1$ forbids \emph{any} prime-power component $q^{v_q(n+B)}$ ($q \ne p$) from exceeding $B < Q$, forcing $q^{v_q(n+B)} \mid n$ and hence $n + B = B \cdot p^t$ with a single unknown exponent $t$. In the lowercase-$v_1$ setting, small primes $q \mid B_1$ with $v_q(n) = v_q(B_1)$ can acquire arbitrarily high exponents in $n + B_1$ (already visible at $n = 330$, where $330 + 6 = 2^4 \cdot 3 \cdot 7$ has $v_2(336) = 4 > v_2(6)$). Thus $X_1$ and $X_2$ become general $S$-units of rank up to $\sim 2\frac{\log P_2}{\log\log P_2}$, making linear forms in logarithms the natural analytic engine.
+\end{remark}
+
+We formalized the entire proof of Theorem~\ref{thm:main}, Corollary~\ref{cor:v1}, and the eventual lower bound $v_l(n) \ge 2$ in Lean~4.33.1 with Mathlib (\texttt{lean/Erdos889V1Finite.lean}), using definitions \texttt{Erdos889.v} and \texttt{Erdos889.v\_l} copied verbatim from \texttt{FormalConjectures/ErdosProblems/889.lean}. Because Matveev's theorem for linear forms in logarithms is not yet formalized in Mathlib, we state its exact rational-prime specialization (Theorem~\ref{thm:matveev}) explicitly as a proposition \texttt{MatveevPrimesBound} and pass it as a hypothesis to all main theorems:
+\begin{itemize}
+  \item \texttt{erdos\_889\_v\_l\_eq\_1\_finite : MatveevPrimesBound → ∀ l ≥ 1, \{n | v\_l l n = 1\}.Finite}
+  \item \texttt{erdos\_889\_v1\_eq\_1\_finite : MatveevPrimesBound → \{n | v\_l 1 n = 1\}.Finite}
+  \item \texttt{erdos\_889\_v\_l\_eventually\_ge\_two : MatveevPrimesBound → ∀ l ≥ 1, ∀ᶠ n in atTop, 2 ≤ v\_l l n}
+\end{itemize}
+All three theorems compile cleanly with zero warnings, zero \texttt{sorry}, and \texttt{\#print axioms} reports exclusively Lean's three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\section*{Acknowledgements}
+The Lean~4 formalization, computational verification scripts, and manuscript preparation were developed with AI assistance (Antigravity).
+
+\begin{thebibliography}{9}
+
+\bibitem{BaWu93}
+A.~Baker and G.~W\"ustholz,
+\emph{Logarithmic forms and group varieties},
+J. Reine Angew. Math. \textbf{442} (1993), 19--62.
+
+\bibitem{Bloom889}
+T.~F. Bloom,
+\emph{Erd\H{o}s Problem \#889},
+\url{https://www.erdosproblems.com/889} (accessed December 2026).
+
+\bibitem{BMS06}
+Y.~Bugeaud, M.~Mignotte, and S.~Siksek,
+\emph{Classical and modular approaches to exponential Diophantine equations. I. Fibonacci and Lucas perfect powers},
+Ann. of Math. (2) \textbf{163} (2006), no.~3, 969--1018.
+
+\bibitem{ErSe67}
+P.~Erd\H{o}s and J.~L. Selfridge,
+\emph{Some problems on the prime factors of consecutive integers},
+Illinois J. Math. \textbf{11} (1967), 428--430.
+
+\bibitem{FC889}
+Google DeepMind Formal Conjectures Contributors,
+\emph{FormalConjectures/ErdosProblems/889.lean},
+\url{https://github.com/google-deepmind/formal-conjectures}.
+
+\bibitem{Guy04}
+R.~K. Guy,
+\emph{Unsolved Problems in Number Theory}, 3rd ed.,
+Problem Books in Mathematics, Springer-Verlag, New York, 2004, Problem~B27.
+
+\bibitem{Kitamura26}
+K.~Kitamura,
+\emph{A Lean proof of the capital-$V_1$ finite-exception target of Erd\H{o}s Problem~889},
+GitHub repository \texttt{KitaKen1/erdos-889-capital-v1-finite}, September 2026.
+
+\bibitem{Matveev00}
+E.~M. Matveev,
+\emph{An explicit lower bound for a homogeneous rational linear form in logarithms of algebraic numbers. II},
+Izv. Ross. Akad. Nauk Ser. Mat. \textbf{64} (2000), no.~6, 125--180;
+English transl. in Izv. Math. \textbf{64} (2000), no.~6, 1217--1269.
+
+\bibitem{Robin83}
+G.~Robin,
+\emph{Estimation de la fonction de Tchebychef $\theta$ sur le $k$-i\`eme nombre premier et grandes valeurs de la fonction $\omega(n)$ nombre de diviseurs premiers de $n$},
+Acta Arith. \textbf{42} (1983), no.~4, 367--389.
+
+\bibitem{RoSc62}
+J.~B. Rosser and L.~Schoenfeld,
+\emph{Approximate formulas for some functions of prime numbers},
+Illinois J. Math. \textbf{6} (1962), 64--94.
+
+\end{thebibliography}
+
+\end{document}
